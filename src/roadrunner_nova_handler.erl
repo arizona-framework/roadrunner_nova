@@ -39,6 +39,7 @@ request(RR, Compress) ->
     Headers = headers(roadrunner_req:headers(RR)),
     Scheme = roadrunner_req:scheme(RR),
     HasBody = roadrunner_req:has_body(RR),
+    Sock = sock(RR),
     #{
         nova_server => roadrunner_nova,
         roadrunner_req => RR,
@@ -54,8 +55,8 @@ request(RR, Compress) ->
         path => roadrunner_req:path(RR),
         qs => roadrunner_req:qs(RR),
         headers => Headers,
-        peer => address(roadrunner_req:peer(RR)),
-        sock => sock(RR),
+        peer => peer(roadrunner_req:peer(RR), Sock),
+        sock => Sock,
         cert => cert(Scheme, RR),
         has_body => HasBody,
         body_length => body_length(Headers, HasBody)
@@ -93,19 +94,22 @@ version({3, 0}) -> 'HTTP/3'.
 host(undefined) -> <<>>;
 host(Host) -> Host.
 
--spec sock(roadrunner_req:request()) -> {inet:ip_address(), inet:port_number()}.
+-type address() :: {inet:ip_address(), inet:port_number()} | {local, binary()}.
+
+-spec sock(roadrunner_req:request()) -> address().
 sock(RR) ->
     case roadrunner_req:sockname(RR) of
         {ok, Sock} -> Sock;
-        {error, _} -> address(undefined)
+        {error, _} -> {{0, 0, 0, 0}, 0}
     end.
 
-%% An address the OS could not report (the socket already closing) as the
-%% unspecified one, since Cowboy's request always has one.
--spec address({inet:ip_address(), inet:port_number()} | undefined) ->
-    {inet:ip_address(), inet:port_number()}.
-address(undefined) -> {{0, 0, 0, 0}, 0};
-address(Address) -> Address.
+%% The client's address. A Unix socket's client has none, which Cowboy
+%% reports as an empty path. One the OS could not report (the socket already
+%% closing) is the unspecified one, since Cowboy's request always has one.
+-spec peer(address() | undefined, address()) -> address().
+peer(undefined, {local, _Path}) -> {local, <<>>};
+peer(undefined, _Sock) -> {{0, 0, 0, 0}, 0};
+peer(Peer, _Sock) -> Peer.
 
 -spec cert(http | https, roadrunner_req:request()) -> binary() | undefined.
 cert(https, RR) ->

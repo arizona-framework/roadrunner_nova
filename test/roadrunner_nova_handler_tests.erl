@@ -57,6 +57,17 @@ versions_test() ->
 no_peer_test() ->
     ?assertMatch(#{peer := {{0, 0, 0, 0}, 0}}, request(#{peer => undefined})).
 
+%% As Cowboy reports a Unix socket's two ends.
+unix_socket_test() ->
+    ConnInfo = fun(sockname) -> {ok, {local, ~"/run/app.sock"}} end,
+    [
+        ?assertMatch(
+            #{peer := {local, <<>>}, sock := {local, ~"/run/app.sock"}},
+            request(#{peer => Peer, conn_info => ConnInfo})
+        )
+     || Peer <- [undefined, {local, <<>>}]
+    ].
+
 no_host_test() ->
     ?assertEqual(<<>>, maps:get(host, request(#{version => {1, 0}, headers => []}))).
 
