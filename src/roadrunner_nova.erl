@@ -326,6 +326,8 @@ multipart_error(Reason) when
     Reason =:= no_header_terminator;
     Reason =:= no_part_terminator;
     Reason =:= headers_too_large;
+    Reason =:= too_many_parts;
+    Reason =:= too_many_headers;
     Reason =:= bad_header;
     Reason =:= malformed
 ->

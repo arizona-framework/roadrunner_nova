@@ -92,11 +92,11 @@ no_peercert_test() ->
 body_length_test() ->
     Declared = request(#{
         headers => [{~"host", ~"x"}, {~"content-length", ~"5"}],
-        body_reader => #{framing => {content_length, 5}}
+        body => ~"hello"
     }),
     ?assertMatch(#{has_body := true, body_length := 5}, Declared),
     Chunked = request(#{
         headers => [{~"host", ~"x"}, {~"transfer-encoding", ~"chunked"}],
-        body_reader => #{framing => chunked}
+        body => ~"hello"
     }),
     ?assertMatch(#{has_body := true, body_length := undefined}, Chunked).
