@@ -254,8 +254,7 @@ ws_opts(Opts, Req) ->
             (idle_timeout, Timeout, Acc) ->
                 Acc#{idle_timeout => Timeout};
             (max_frame_size, Size0, Acc) ->
-                %% `infinity` too: an atom is over every number.
-                Size = min(Size0, ?MAX_FRAME_SIZE),
+                Size = frame_size(Size0),
                 Acc#{max_frame_size => Size, max_message_size => Size};
             (compress, Compress, Acc) ->
                 Acc#{compress => Compress};
@@ -265,6 +264,11 @@ ws_opts(Opts, Req) ->
         #{headers => cookie_headers(Req)},
         Opts
     ).
+
+%% No cap, or one over Roadrunner's largest, is that largest.
+-spec frame_size(non_neg_integer() | infinity) -> non_neg_integer().
+frame_size(infinity) -> ?MAX_FRAME_SIZE;
+frame_size(Size) when is_integer(Size) -> min(Size, ?MAX_FRAME_SIZE).
 
 %% =============================================================================
 %% Helpers
