@@ -34,6 +34,9 @@ Cowboy-only keys (`stream_handlers`) are ignored.
 Controllers, plugins and WebSocket handlers run unchanged, as long as they
 use `nova_req` rather than `cowboy_req` for anything that touches the
 connection (sending a response, reading the body).
+
+A WebSocket message may be as large as the listener's `ws` option allows,
+1 MB by default: `options => #{ws => #{max_frame_size => 10_000_000}}`.
 """.
 
 -behaviour(nova_server).
@@ -61,6 +64,8 @@ connection (sending a response, reading the body).
 %% Cowboy's defaults for the body-reading options.
 -define(READ_BODY_LENGTH, 8000000).
 -define(READ_PART_LENGTH, 64000).
+%% The largest WebSocket frame and message cap Roadrunner takes.
+-define(MAX_FRAME_SIZE, 16#7FFFFFFF).
 
 %% =============================================================================
 %% Listeners
@@ -249,15 +254,24 @@ upgrade(cowboy_websocket, Req, Env, Handler, State, Opts) ->
 ws_opts(Opts, Req) ->
     maps:fold(
         fun
-            (idle_timeout, Timeout, Acc) -> Acc#{idle_timeout => Timeout};
-            (max_frame_size, infinity, Acc) -> Acc;
-            (max_frame_size, Size, Acc) -> Acc#{max_frame_size => Size, max_message_size => Size};
-            (compress, Compress, Acc) -> Acc#{compress => Compress};
-            (_Key, _Value, Acc) -> Acc
+            (idle_timeout, Timeout, Acc) ->
+                Acc#{idle_timeout => Timeout};
+            (max_frame_size, Size0, Acc) ->
+                Size = frame_size(Size0),
+                Acc#{max_frame_size => Size, max_message_size => Size};
+            (compress, Compress, Acc) ->
+                Acc#{compress => Compress};
+            (_Key, _Value, Acc) ->
+                Acc
         end,
         #{headers => cookie_headers(Req)},
         Opts
     ).
+
+%% No cap, or one over Roadrunner's largest, is that largest.
+-spec frame_size(non_neg_integer() | infinity) -> non_neg_integer().
+frame_size(infinity) -> ?MAX_FRAME_SIZE;
+frame_size(Size) when is_integer(Size) -> min(Size, ?MAX_FRAME_SIZE).
 
 %% =============================================================================
 %% Helpers
@@ -326,6 +340,8 @@ multipart_error(Reason) when
     Reason =:= no_header_terminator;
     Reason =:= no_part_terminator;
     Reason =:= headers_too_large;
+    Reason =:= too_many_parts;
+    Reason =:= too_many_headers;
     Reason =:= bad_header;
     Reason =:= malformed
 ->

@@ -18,7 +18,22 @@ ws_opts_maps_cowboy_options_test() ->
         roadrunner_nova:ws_opts(Opts, #{resp_cookies => #{~"session_id" => ~"session_id=1"}})
     ).
 
+%% No cap, and one over Roadrunner's largest, are that largest.
 ws_opts_unbounded_frames_test() ->
-    ?assertEqual(
-        #{headers => []}, roadrunner_nova:ws_opts(#{max_frame_size => infinity}, #{})
-    ).
+    Max = 16#7FFFFFFF,
+    [
+        ?assertEqual(
+            #{headers => [], max_frame_size => Max, max_message_size => Max},
+            roadrunner_nova:ws_opts(#{max_frame_size => Size}, #{})
+        )
+     || Size <- [infinity, 16#100000000]
+    ].
+
+%% A cap that is no size fails the upgrade instead of meaning no cap.
+ws_opts_refuses_a_cap_that_is_no_size_test() ->
+    [
+        ?assertError(
+            function_clause, roadrunner_nova:ws_opts(#{max_frame_size => Cap}, #{})
+        )
+     || Cap <- [undefined, ~"1000", 1000.0]
+    ].

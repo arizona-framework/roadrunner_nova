@@ -57,6 +57,17 @@ versions_test() ->
 no_peer_test() ->
     ?assertMatch(#{peer := {{0, 0, 0, 0}, 0}}, request(#{peer => undefined})).
 
+%% As Cowboy reports a Unix socket's two ends.
+unix_socket_test() ->
+    ConnInfo = fun(sockname) -> {ok, {local, ~"/run/app.sock"}} end,
+    [
+        ?assertMatch(
+            #{peer := {local, <<>>}, sock := {local, ~"/run/app.sock"}},
+            request(#{peer => Peer, conn_info => ConnInfo})
+        )
+     || Peer <- [undefined, {local, <<>>}]
+    ].
+
 no_host_test() ->
     ?assertEqual(<<>>, maps:get(host, request(#{version => {1, 0}, headers => []}))).
 
@@ -92,11 +103,11 @@ no_peercert_test() ->
 body_length_test() ->
     Declared = request(#{
         headers => [{~"host", ~"x"}, {~"content-length", ~"5"}],
-        body_reader => #{framing => {content_length, 5}}
+        body => ~"hello"
     }),
     ?assertMatch(#{has_body := true, body_length := 5}, Declared),
     Chunked = request(#{
         headers => [{~"host", ~"x"}, {~"transfer-encoding", ~"chunked"}],
-        body_reader => #{framing => chunked}
+        body => ~"hello"
     }),
     ?assertMatch(#{has_body := true, body_length := undefined}, Chunked).

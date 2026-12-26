@@ -10,7 +10,7 @@
  {<<"ranch">>,{pkg,<<"ranch">>,<<"2.2.0">>},2},
  {<<"roadrunner">>,
   {git,"https://github.com/arizona-framework/roadrunner.git",
-       {ref,"9fb6a393cb56183aad8618168f97b318d3746ac4"}},
+       {ref,"76829ea45a850d3578886b33d9482652629dea01"}},
   0},
  {<<"thoas">>,{pkg,<<"thoas">>,<<"1.2.1">>},1}]}.
 [
