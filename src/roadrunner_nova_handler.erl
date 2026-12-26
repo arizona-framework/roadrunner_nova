@@ -103,9 +103,11 @@ sock(RR) ->
         {error, _} -> {{0, 0, 0, 0}, 0}
     end.
 
-%% The client's address. A Unix socket's client has none, which Cowboy
-%% reports as an empty path. One the OS could not report (the socket already
-%% closing) is the unspecified one, since Cowboy's request always has one.
+%% The client's address. Cowboy reports a Unix socket's client by the path it
+%% bound, empty when it bound none, as clients rarely do. Roadrunner reports
+%% neither, so the path is always empty here. An address the OS could not
+%% report (the socket already closing) is the unspecified one, since
+%% Cowboy's request always has one.
 -spec peer(address() | undefined, address()) -> address().
 peer(undefined, {local, _Path}) -> {local, <<>>};
 peer(undefined, _Sock) -> {{0, 0, 0, 0}, 0};
