@@ -28,3 +28,12 @@ ws_opts_unbounded_frames_test() ->
         )
      || Size <- [infinity, 16#100000000]
     ].
+
+%% A cap that is no size fails the upgrade instead of meaning no cap.
+ws_opts_refuses_a_cap_that_is_no_size_test() ->
+    [
+        ?assertError(
+            function_clause, roadrunner_nova:ws_opts(#{max_frame_size => Cap}, #{})
+        )
+     || Cap <- [undefined, ~"1000", 1000.0]
+    ].

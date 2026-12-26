@@ -34,6 +34,9 @@ Cowboy-only keys (`stream_handlers`) are ignored.
 Controllers, plugins and WebSocket handlers run unchanged, as long as they
 use `nova_req` rather than `cowboy_req` for anything that touches the
 connection (sending a response, reading the body).
+
+A WebSocket message may be as large as the listener's `ws` option allows,
+1 MB by default: `options => #{ws => #{max_frame_size => 10_000_000}}`.
 """.
 
 -behaviour(nova_server).
