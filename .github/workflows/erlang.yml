@@ -126,6 +126,9 @@ jobs:
       - name: Run lint (fmt-check, xref, hank, doc)
         run: make lint
 
+      # No check of the Hex package yet: it can't be built while Nova is a git
+      # dependency.
+
   # Dialyzer on its own: it's the slowest non-test stage and fully independent,
   # so isolating it keeps a type error from hiding behind the test run and lets
   # it run parallel to Test instead of before it.
