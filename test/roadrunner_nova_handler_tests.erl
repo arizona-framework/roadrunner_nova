@@ -48,6 +48,10 @@ fields_test() ->
         Req
     ).
 
+path_is_as_sent_test() ->
+    Raw = ~"//%61/./b/",
+    ?assertMatch(#{path := Raw}, request(#{target => Raw, path => Raw})).
+
 versions_test() ->
     ?assertEqual(
         ['HTTP/1.0', 'HTTP/1.1', 'HTTP/2', 'HTTP/3'],
