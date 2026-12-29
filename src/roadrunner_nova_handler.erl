@@ -52,7 +52,8 @@ request(RR, Compress) ->
         scheme => atom_to_binary(Scheme),
         host => host(roadrunner_req:host(RR)),
         port => roadrunner_req:port(RR),
-        path => roadrunner_req:path(RR),
+        %% As sent, like Cowboy's: Nova matches its own routes on it.
+        path => roadrunner_req:raw_path(RR),
         qs => roadrunner_req:qs(RR),
         headers => Headers,
         peer => peer(roadrunner_req:peer(RR), Sock),
